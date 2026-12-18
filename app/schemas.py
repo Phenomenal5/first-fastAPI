@@ -2,27 +2,9 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
-# Post schema
-class PostBase(BaseModel):
-    title: str
-    content: str
-    published: bool = True
-    
-    
-class PostCreate(PostBase):
-    pass
 
 
-class PostResponse(PostBase):
-    id: int
-    created_at: datetime
-    
-    model_config = ConfigDict(from_attributes=True)
-    
-    
-    
-    
-    
+
 # User schema
 class UserBase(BaseModel):
     email: EmailStr
@@ -41,3 +23,22 @@ class UserResponse(UserBase):
 class Token(BaseModel):
     access_token: str
     token_type: str
+
+# Post schema
+class PostBase(BaseModel):
+    title: str
+    content: str
+    published: bool = True
+    
+    
+class PostCreate(PostBase):
+    pass
+
+
+class PostResponse(PostBase):
+    id: int
+    created_at: datetime
+    owner_id: int
+    owner: UserResponse
+    model_config = ConfigDict(from_attributes=True)
+    
