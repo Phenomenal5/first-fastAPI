@@ -35,3 +35,9 @@ class UserResponse(UserBase):
     created_at: datetime
     
     model_config = ConfigDict(from_attributes=True)
+    
+    
+# Token schema
+class Token(BaseModel):
+    access_token: str
+    token_type: str
