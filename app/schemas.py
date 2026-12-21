@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 # User schema
 class UserBase(BaseModel):
     email: EmailStr
+    phone_number: str | None = None
     
 class UserCreate(UserBase):
     password: str = Field(min_length=8)

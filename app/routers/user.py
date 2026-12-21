@@ -59,6 +59,7 @@ def update_user(id: int, updated_user: schemas.UserCreate, db: Session = Depends
                             detail=f"User with id: {id} was not found")
     user.email = updated_user.email
     user.password = utils.hash_password(updated_user.password)
+    user.phone_number = updated_user.phone_number
     db.commit()
     db.refresh(user)
     return user
