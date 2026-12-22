@@ -10,13 +10,6 @@ router = APIRouter(
 )
 
 
-
-@router.get("/", response_model=list[schemas.PostResponse])
-def get_posts(db: Session = Depends(get_db)):
-    posts = db.query(models.Post).all()
-    return posts
-
-
 @router.post("/", status_code=status.HTTP_201_CREATED, response_model=schemas.PostResponse)
 def create_post(post: schemas.PostCreate, db: Session = Depends(get_db), current_user: models.User = Depends(oauth2.get_current_user)):
     new_post = models.Post(owner_id=current_user.id, **post.model_dump())
@@ -73,7 +66,7 @@ def delete_post(id: int, db: Session = Depends(get_db), current_user: models.Use
 
 
 @router.get("/", response_model=list[schemas.PostResponse])
-def get_posts(db: Session = Depends(get_db), limit: int = Query(10, ge=1, le=100), skip: int = Query(0, ge=0), search: str | None = Query(None, min_length=100)):
+def get_posts(db: Session = Depends(get_db), limit: int = Query(10, ge=1, le=100), skip: int = Query(0, ge=0), search: str | None = Query(None, max_length=100)):
     query = db.query(models.Post)
     
     if search:
