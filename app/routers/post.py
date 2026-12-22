@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status, HTTPException, Response
+from fastapi import APIRouter, Depends, status, HTTPException, Response, Query
 from sqlalchemy.orm import Session
 
 from .. import models, schemas, oauth2
@@ -70,3 +70,15 @@ def delete_post(id: int, db: Session = Depends(get_db), current_user: models.Use
     db.delete(post)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/", response_model=list[schemas.PostResponse])
+def get_posts(db: Session = Depends(get_db), limit: int = Query(10, ge=1, le=100), skip: int = Query(0, ge=0), search: str | None = Query(None, min_length=100)):
+    query = db.query(models.Post)
+    
+    if search:
+        query = query.filter(models.Post.title.ilike(f"%{search}%"))
+        
+    posts = (query.order_by(models.Post.created_at.desc()).offset(skip).limit(limit).all())
+    
+    return posts
