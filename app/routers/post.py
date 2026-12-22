@@ -1,6 +1,7 @@
 # Routes for posts: /posts
 # Reading is public; creating, updating and deleting need a logged-in user.
 from fastapi import APIRouter, Depends, status, HTTPException, Response, Query
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from .. import models, schemas, oauth2
@@ -10,6 +11,18 @@ router = APIRouter(
     prefix="/posts",
     tags=['Posts']
 )
+
+
+# Base query for reading posts: each row is (Post, votes).
+#   LEFT OUTER JOIN keeps posts with no votes (isouter=True),
+#   GROUP BY squashes the joined rows back to one per post,
+#   COUNT skips the NULLs of a post with no votes, so it gives 0.
+def posts_with_votes(db: Session):
+    return (
+        db.query(models.Post, func.count(models.Vote.post_id).label("votes"))
+        .join(models.Vote, models.Vote.post_id == models.Post.id, isouter=True)
+        .group_by(models.Post.id)
+    )
 
 
 # Create a post. The owner is the logged-in user, taken from the token.
@@ -23,10 +36,10 @@ def create_post(post: schemas.PostCreate, db: Session = Depends(get_db), current
     return new_post
 
 
-# Get one post by id
-@router.get("/{id}", response_model=schemas.PostResponse)
+# Get one post by id, with its vote count
+@router.get("/{id}", response_model=schemas.PostOut)
 def get_post(id: int, db: Session = Depends(get_db)):
-    post = db.get(models.Post, id)
+    post = posts_with_votes(db).filter(models.Post.id == id).first()
     if post is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                             detail=f"Post with id: {id} was not found")
@@ -74,11 +87,11 @@ def delete_post(id: int, db: Session = Depends(get_db), current_user: models.Use
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-# List posts, newest first, with pagination and optional title search.
+# List posts with their vote counts, newest first, with pagination and optional title search.
 # Example: GET /posts?limit=10&skip=10&search=fastapi
-@router.get("/", response_model=list[schemas.PostResponse])
+@router.get("/", response_model=list[schemas.PostOut])
 def get_posts(db: Session = Depends(get_db), limit: int = Query(10, ge=1, le=100), skip: int = Query(0, ge=0), search: str | None = Query(None, max_length=100)):
-    query = db.query(models.Post)
+    query = posts_with_votes(db)
 
     # Only filter when a search term was given; ilike ignores upper/lower case
     if search:

@@ -53,3 +53,13 @@ class PostResponse(PostBase):
     owner_id: int
     owner: UserResponse
     model_config = ConfigDict(from_attributes=True)
+
+
+# A post together with its like count (GET /posts and GET /posts/{id}).
+# Field names must match the query row: the model part is named after its class (row.Post),
+# the count after its label (row.votes).
+class PostOut(BaseModel):
+    Post: PostResponse
+    votes: int
+
+    model_config = ConfigDict(from_attributes=True)
