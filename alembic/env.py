@@ -13,6 +13,8 @@ from app import models  # noqa: F401  (loads the models so Base knows the tables
 config = context.config
 
 
+# Use the same database URL as the app (built from .env), so no password is stored in alembic.ini.
+# "%" is doubled because the config reader treats a single "%" as special.
 config.set_main_option(
     "sqlalchemy.url",
     SQLALCHEMY_DATABASE_URL.render_as_string(hide_password=False).replace("%", "%%"),
@@ -27,6 +29,7 @@ if config.config_file_name is not None:
 # for 'autogenerate' support
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
+# Our models: --autogenerate compares these with the real database
 target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,
